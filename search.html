@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search for Meals</title>
+  <link rel="stylesheet" href="dashboard.css"> 
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body{
+      font-family: sans-serif;
+      background-color: #1a252f;
+      color: #ecf0f1;
+      overflow-x: hidden;
+    }
+
+    .card {
+      background-color: #34495e;
+      color: #ecf0f1;
+      min-width: 280px;
+      min-height: 220px;
+      max-width: 280px;
+      max-height: 220px;
+    }
+
+    .Search {
+      position: relative;
+      padding-top: 30px;
+      padding-left: 40px;
+      padding-bottom: 80px;
+    }
+
+    .search-box {
+      width: 300px;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+    }
+
+    .search-button {
+      padding: 8px 15px;
+      border: none;
+      background-color: #16a085;
+      color: white;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+  
+    .ingredient-sidebar {
+      position: fixed;
+      right: 0;
+      top: 150px;
+      width: 260px;
+      max-height: 75vh;
+      overflow-y: auto;
+      padding: 15px;
+      background-color: #2c3e50;
+      border-left: 2px solid #16a085;
+      border-radius: 10px 0 0 10px;
+      z-index: 5;
+      transition: transform 0.3s ease;
+      transform: translateX(0);
+    }
+
+    .ingredient-sidebar.collapsed {
+      transform: translateX(100%);
+    }
+
+    
+    .toggle-sidebar-btn {
+      position: fixed;
+      right: 260px;
+      top: 120px;
+      background-color: #16a085;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 10px;
+      cursor: pointer;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: right 0.3s ease;
+    }
+
+    .toggle-sidebar-btn.collapsed {
+      right: 0;
+    }
+
+    
+    .toggle-arrow {
+      display: inline-block;
+      transition: transform 0.3s ease;
+    }
+
+    /* Rotate for open state if needed */
+    .toggle-arrow.open {
+      transform: rotate(180deg);
+    }
+
+    /* Adjust content area when sidebar open/closed */
+    .content-area {
+      margin-right: 280px;
+      transition: margin-right 0.3s ease;
+    }
+
+    .ingredient-sidebar.collapsed ~ .content-area {
+      margin-right: 20px;
+    }
+
+    .results {
+      position: relative;
+      left: 40px;
+      top: 0px;
+    }
+
+    .theresults {
+      margin-left: 40px;
+      min-width: 900px;
+      max-width: 900px;
+      min-height: 520px;
+    }
+
+    .col {
+      padding-left: 20px;
+      padding-top: 20px;
+    }
+
+    a {
+      text-decoration: none;
+    }
+
+    .list-group-item {
+      background-color: #34495e;
+      color: #ecf0f1;
+    }
+
+    .card-text.foodDesc{
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .circle {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: solid black 3px;
+      display: block;
+      margin-left: auto;
+      margin-right: 20px;
+    }
+  </style>
+</head>
+
+<body>
+<div id="loadingScreen" class="z-3 text-center position-fixed d-flex justify-content-center align-items-center container-fluid vh-100" style="background-color: #2c3e50;">
+  <div class="spinner-border text-light" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top z-2" style="background-color: #2c3e50;">
+  <div class="container-fluid">
+    <a href="home.html"><img src="Logo(Big).jpg" class="circle"></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item"><a class="nav-link" href="home.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="planner.html">Meal Planner</a></li>
+        <li class="nav-item"><a class="nav-link active" href="#">Search for Meals</a></li>
+      </ul>
+      <ul class="navbar-nav mb-2 mb-lg-0" id="userNavBar">
+        <li class="nav-item" id="user">
+          <a id="username" class="nav-link active dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Username</a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="#">Change Username</a></li>
+            <li><a class="dropdown-item" href="#">Delete Account</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="#" id="logout">Logout</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+
+<div class="ingredient-sidebar" id="ingredientSidebar">
+  <h4>Search with Ingredients</h4>
+  <ul class="list-group" id="list-group-1"></ul><br>
+  <ul class="list-group" id="list-group-2"></ul>
+</div>
+
+
+<button class="toggle-sidebar-btn" id="toggleSidebarBtn">
+  <span id="toggleArrow">&#8592;</span> Ingredients
+</button>
+
+<div class="content-area">
+  <h3 class="results">Search Results</h3>
+
+  <div class="Search">
+    <form id="searchForm">
+      <input id="searchInput" class="search-box" type="search" placeholder="Search...">
+      <button id="search" class="search-button" type="submit">Go</button>
+    </form>
+  </div>
+
+  <div class="theresults">
+    <div class="row row-cols-2 row-cols-md-3 g-4" id="theresults">
+     
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="app.js"></script>
+<script type="module" src="search.js"></script>
+
+<script>
+  const sidebar = document.getElementById('ingredientSidebar');
+  const toggleBtn = document.getElementById('toggleSidebarBtn');
+  const arrow = document.getElementById('toggleArrow');
+
+  toggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+    toggleBtn.classList.toggle('collapsed');
+
+    
+    if(sidebar.classList.contains('collapsed')){
+      arrow.textContent = '→'; // Right arrow when collapsed
+    } else {
+      arrow.textContent = '←'; // Left arrow when open
+    }
+  });
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
+  import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-firestore.js";
+
+  // TODO: Replace with your Firebase config
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_AUTH_DOMAIN",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_STORAGE_BUCKET",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Helper to get URL query parameter
+  function getQueryParam(param) {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(param);
+  }
+
+  async function performSearch(queryText) {
+    const resultsContainer = document.getElementById('theresults');
+    resultsContainer.innerHTML = ''; // clear previous results
+
+    try {
+      const mealsRef = collection(db, 'meals'); // assuming your collection is 'meals'
+      const q = query(mealsRef, where('name', '>=', queryText), where('name', '<=', queryText + '\uf8ff'));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        resultsContainer.innerHTML = '<p>No results found.</p>';
+        return;
+      }
+
+      querySnapshot.forEach(doc => {
+        const meal = doc.data();
+        const col = document.createElement('div');
+        col.classList.add('col');
+        col.innerHTML = `
+          <div class="card">
+            <img src="${meal.image}" class="card-img-top" alt="${meal.name}">
+            <div class="card-body">
+              <h5 class="card-title">${meal.name}</h5>
+              <p class="card-text foodDesc">${meal.description || ''}</p>
+              <a href="${meal.link || '#'}" class="btn btn-primary">View Recipe</a>
+            </div>
+          </div>
+        `;
+        resultsContainer.appendChild(col);
+      });
+
+    } catch (error) {
+      console.error('Error fetching meals:', error);
+      resultsContainer.innerHTML = '<p>Error fetching results.</p>';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const queryText = getQueryParam('q');
+    if (queryText) {
+      document.getElementById('searchInput').value = queryText;
+      performSearch(queryText);
+    }
+  });
+
+  const searchForm = document.getElementById('searchForm');
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const queryText = document.getElementById('searchInput').value.trim();
+    if(queryText) performSearch(queryText);
+  });
+</script>
+
+</body>
+</html>
